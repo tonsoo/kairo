@@ -87,10 +87,11 @@ const dashboardLegendConfig = {
     },
 } satisfies Record<DashboardLegendKey, DashboardLegendItem>;
 
+/** Colors must match the series colors in dashboardStackedBarChart.ts. */
 export const chartLegend: DashboardLegendItem[] = [
-    dashboardLegendConfig.worked,
-    dashboardLegendConfig.extra,
-    dashboardLegendConfig.missing,
+    { ...dashboardLegendConfig.worked, colorClass: 'bg-[#0d9488]' },
+    { ...dashboardLegendConfig.extra, colorClass: 'bg-[#be123c]' },
+    { ...dashboardLegendConfig.missing, colorClass: 'bg-[#a8a3c5]' },
 ];
 
 export function buildBalanceSegments(
@@ -255,6 +256,24 @@ export function resolveChartMaxMinutes(
         ]),
         60,
     );
+}
+
+/** Rounds the axis up to whole-hour steps so every tick reads as a clean value. */
+export function buildChartAxis(
+    maxMinutes: number,
+    maxTicks: number,
+): { maxMinutes: number; tickAmount: number } {
+    const minimumStepHours = maxMinutes / 60 / maxTicks;
+    const magnitude = 10 ** Math.max(0, Math.floor(Math.log10(minimumStepHours)));
+    const stepHours = [1, 2, 3, 4, 5, 10]
+        .map((multiplier) => multiplier * magnitude)
+        .find((candidate) => candidate >= minimumStepHours) ?? 10 * magnitude;
+    const tickAmount = Math.ceil(maxMinutes / (stepHours * 60));
+
+    return {
+        maxMinutes: tickAmount * stepHours * 60,
+        tickAmount,
+    };
 }
 
 export function buildMonthJourneyItems(

@@ -1,6 +1,7 @@
 import type { ApexOptions } from 'apexcharts';
 import type { DashboardBarItem } from '@/components/dashboard/dashboardData';
 import {
+    buildChartAxis,
     formatDurationMinutes,
     resolveChartMaxMinutes,
 } from '@/components/dashboard/dashboardData';
@@ -41,7 +42,10 @@ export function buildDashboardStackedBarChartOptions({
     maxMinutes,
     stepCount,
 }: BuildDashboardStackedBarChartOptions): ApexOptions {
-    const chartMaxMinutes = maxMinutes ?? resolveChartMaxMinutes(items);
+    const axis = buildChartAxis(
+        maxMinutes ?? resolveChartMaxMinutes(items),
+        stepCount,
+    );
     const isDark = appearance === 'dark';
     const foregroundColor = isDark ? '#94a3b8' : '#737373';
     const borderColor = isDark ? '#334155' : '#e5e5e5';
@@ -63,6 +67,9 @@ export function buildDashboardStackedBarChartOptions({
             foreColor: foregroundColor,
         },
         colors: ['#0d9488', '#be123c', '#a8a3c5'],
+        fill: {
+            opacity: 1,
+        },
         dataLabels: {
             enabled: false,
         },
@@ -93,7 +100,7 @@ export function buildDashboardStackedBarChartOptions({
                 top: 0,
                 right: 8,
                 bottom: 0,
-                left: 0,
+                left: 12,
             },
         },
         stroke: {
@@ -127,12 +134,12 @@ export function buildDashboardStackedBarChartOptions({
         },
         yaxis: {
             min: 0,
-            max: chartMaxMinutes,
-            tickAmount: stepCount,
+            max: axis.maxMinutes,
+            tickAmount: axis.tickAmount,
             forceNiceScale: false,
             labels: {
                 formatter(value: number): string {
-                    return formatDashboardAxisMinutes(value);
+                    return `${Math.round(value / 60)}h`;
                 },
                 style: {
                     colors: foregroundColor,
@@ -141,16 +148,4 @@ export function buildDashboardStackedBarChartOptions({
             },
         },
     };
-}
-
-function formatDashboardAxisMinutes(value: number): string {
-    const roundedMinutes = Math.max(Math.round(value), 0);
-    const hours = Math.floor(roundedMinutes / 60);
-    const minutes = roundedMinutes % 60;
-
-    if (minutes === 0) {
-        return `${hours}H`;
-    }
-
-    return `${hours}H${String(minutes).padStart(2, '0')}`;
 }
